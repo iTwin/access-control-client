@@ -1,5 +1,13 @@
 # Change Log - @itwin/access-control-client
 
+## 4.4.3
+
+### Patch Changes
+
+### [4.4.3](https://www.npmjs.com/package/@itwin/access-control-client/v/4.4.3) - 2026-12-08
+
+Version-only release to configure npm trusted publishing.
+
 ## 4.4.2
 
 ### Patch Changes
