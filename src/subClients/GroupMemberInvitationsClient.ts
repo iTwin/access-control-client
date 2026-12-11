@@ -7,7 +7,7 @@
  */
 
 import type { AccessToken } from "@itwin/core-bentley";
-import type { MultipleGroupMemberInvitationResponse } from "../access-control-client.js";
+import type { MultipleGroupMemberInvitationResponse, SingleGroupMemberInvitationResponse } from "../access-control-client.js";
 import type { IGroupMemberInvitationClient } from "../accessControlClientInterfaces/GroupMemberInvitationClient.js";
 import type { BentleyAPIResponse, ODataQueryParams } from "../types/CommonApiTypes.js";
 import { BaseClient } from "./BaseClient.js";
@@ -66,5 +66,24 @@ export class GroupMemberInvitationClient
   ): Promise<BentleyAPIResponse<undefined>> {
     const url = `${this._baseUrl}/${iTwinId}/groups/${groupId}/invitations/${invitationId}`;
     return this.sendGenericAPIRequest(accessToken, "DELETE", url);
+  }
+
+  /** Resends a pending group member invitation.
+   * @param accessToken The client access token string
+   * @param iTwinId The id of the iTwin
+   * @param groupId The id of the group
+   * @param invitationId The id of the invitation
+   * @beta
+   * @returns The resent group member invitation or error object
+   * @remarks The invitation email is sent again with the same accept link, and the invitation's expiration date is reset.
+   */
+  public async resendITwinGroupMemberInvitation(
+    accessToken: AccessToken,
+    iTwinId: string,
+    groupId: string,
+    invitationId: string
+  ): Promise<BentleyAPIResponse<SingleGroupMemberInvitationResponse>> {
+    const url = `${this._baseUrl}/${iTwinId}/groups/${groupId}/invitations/${invitationId}/resend`;
+    return this.sendGenericAPIRequest(accessToken, "POST", url);
   }
 }

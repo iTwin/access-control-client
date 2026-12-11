@@ -164,3 +164,22 @@ export interface MultipleGroupMemberInvitationResponse {
   // eslint-disable-next-line @typescript-eslint/naming-convention
   _links: Links;
 }
+
+/**
+ * API response wrapper for a single group member invitation.
+ *
+ * @remarks
+ * This interface is used for API responses that return a single group member invitation,
+ * such as POST /groups/{groupId}/invitations/{invitationId}/resend.
+ *
+ * @example
+ * ```typescript
+ * const response: SingleGroupMemberInvitationResponse = {
+ *   invitation: { id: "inv1", email: "user1@external.com", status: "Pending", ... },
+ * };
+ * ```
+ */
+export interface SingleGroupMemberInvitationResponse {
+  /** The group member invitation */
+  invitation: GroupMemberInvitation;
+}

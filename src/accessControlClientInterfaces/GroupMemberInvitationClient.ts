@@ -5,7 +5,7 @@
 
 import type { AccessToken } from "@itwin/core-bentley";
 import type { BentleyAPIResponse, ODataQueryParams } from "../types/CommonApiTypes.js";
-import type { MultipleMemberInvitationResponse } from "../types/Invitations.js";
+import type { MultipleMemberInvitationResponse, SingleGroupMemberInvitationResponse } from "../types/Invitations.js";
 
 /** @beta */
 export interface IGroupMemberInvitationClient {
@@ -28,4 +28,14 @@ export interface IGroupMemberInvitationClient {
     groupId: string,
     invitationId: string
   ): Promise<BentleyAPIResponse<undefined>>;
+
+  /** Resends a pending iTwin group member invitation.
+   * @beta
+  */
+  resendITwinGroupMemberInvitation(
+    accessToken: AccessToken,
+    iTwinId: string,
+    groupId: string,
+    invitationId: string
+  ): Promise<BentleyAPIResponse<SingleGroupMemberInvitationResponse>>;
 }
