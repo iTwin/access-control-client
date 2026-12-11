@@ -79,6 +79,23 @@ export class MemberInvitationsClient
     return this.sendGenericAPIRequest(accessToken, "POST", url);
   }
 
+  /** Resends a pending member invitation.
+   * @param accessToken The client access token string
+   * @param iTwinId The id of the iTwin
+   * @param invitationId The id of the invitation
+   * @returns The resent member invitation or error object
+   * @beta
+   * @remarks The invitation email is sent again with the same accept link, and the invitation's expiration date is reset.
+   */
+  public async resendITwinMemberInvitation(
+    accessToken: AccessToken,
+    iTwinId: string,
+    invitationId: string
+  ): Promise<BentleyAPIResponse<SingleMemberInvitationResponse>> {
+    const url = `${this._baseUrl}/${iTwinId}/members/invitations/${invitationId}/resend`;
+    return this.sendGenericAPIRequest(accessToken, "POST", url);
+  }
+
     /** Deletes a member invitations.
    * @param accessToken The client access token string
    * @param iTwinId The id of the iTwin
