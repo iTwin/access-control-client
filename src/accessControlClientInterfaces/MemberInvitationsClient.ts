@@ -35,4 +35,13 @@ export interface IMemberInvitationsClient {
     iTwinId: string,
     invitationId: string
   ): Promise<BentleyAPIResponse<undefined>>;
+
+  /** Resends a pending member invitation.
+   * @beta
+  */
+  resendITwinMemberInvitation(
+    accessToken: AccessToken,
+    iTwinId: string,
+    invitationId: string
+  ): Promise<BentleyAPIResponse<SingleMemberInvitationResponse>>;
 }
