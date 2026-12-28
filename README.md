@@ -97,13 +97,13 @@ The `AccessControlClient` exposes the following specialized sub-clients:
 
 - **`groups`** - Manage iTwin groups (CRUD operations)
 - **`groupMembers`** - Manage members within groups
-- **`groupMemberInvitations`** - Handle group member invitation lifecycle
+- **`groupMemberInvitations`** - Handle group member invitation lifecycle (query, resend, delete)
 
 #### User Management
 
 - **`userMembers`** - Manage individual user members of iTwins
 - **`ownerMembers`** - Manage iTwin owner memberships
-- **`memberInvitations`** - Handle member invitation lifecycle
+- **`memberInvitations`** - Handle member invitation lifecycle (query, get, accept, resend, delete)
 
 #### Advanced Operations
 
@@ -157,6 +157,21 @@ const addedMembers = await client.userMembers.addITwinUserMembers(
     roleIds: ["role-id"]
   }],
   "Welcome message"
+);
+
+// Resend a pending member invitation
+const resent = await client.memberInvitations.resendITwinMemberInvitation(
+  accessToken,
+  iTwinId,
+  "invitation-id"
+);
+
+// Resend a pending group member invitation
+const resentGroupInvitation = await client.groupMemberInvitations.resendITwinGroupMemberInvitation(
+  accessToken,
+  iTwinId,
+  "group-id",
+  "invitation-id"
 );
 ```
 

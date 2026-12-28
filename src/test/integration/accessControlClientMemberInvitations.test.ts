@@ -239,4 +239,67 @@ describe("AccessControlClient Member Invitations", () => {
 
     expect(response.status).toBe(404);
   });
+
+  it("should resend a temporary member invitation", async () => {
+    const addUserMemberResponse =
+      await accessControlClient.userMembers.addITwinUserMembers(
+        accessToken,
+        TestConfig.itwinId,
+        [
+          {
+            email: `access-control-client-${randomIntFromInterval(0, 10000)}-temp@example.com`,
+            roleIds: [TestConfig.permanentRoleId1, TestConfig.permanentRoleId2],
+          },
+        ]
+      );
+    expect(addUserMemberResponse.status).toBe(201);
+    const invitation = addUserMemberResponse.data!.invitations[0];
+
+    try {
+      const resendResponse = await accessControlClient.memberInvitations.resendITwinMemberInvitation(
+        accessToken,
+        TestConfig.itwinId,
+        invitation.id,
+      );
+
+      // A newly created invitation may still be within the resend cooldown.
+      expect([200, 429]).toContain(resendResponse.status);
+      if (resendResponse.status === 200) {
+        expect(resendResponse.data).toBeDefined();
+        expect(resendResponse.data!.invitation.id).toBe(invitation.id);
+        expect(resendResponse.data!.invitation.email).toBe(invitation.email);
+        expect(resendResponse.data!.invitation.status).toBe("Pending");
+      } else {
+        expect(resendResponse.data).toBeUndefined();
+        expect(resendResponse.error!.code).toBe("InvitationResendNotAllowed");
+      }
+    } finally {
+      const deleteUserMemberInvitationResponse = await accessControlClient.memberInvitations.deleteITwinMemberInvitation(accessToken, TestConfig.itwinId, invitation.id);
+      expect(deleteUserMemberInvitationResponse.status).toBe(204);
+    }
+  });
+
+  it("resend member invitation fake member invite id, 404", async () => {
+    const response = await accessControlClient.memberInvitations.resendITwinMemberInvitation(
+      accessToken,
+      TestConfig.itwinId,
+      randomUUID(),
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.data).toBeUndefined();
+    expect(response.error!.code).toBe("InvitationNotFound");
+  });
+
+  it("resend member invitation fake itwin id, 404", async () => {
+    const response = await accessControlClient.memberInvitations.resendITwinMemberInvitation(
+      accessToken,
+      randomUUID(),
+      randomUUID(),
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.data).toBeUndefined();
+    expect(response.error!.code).toBe("ItwinNotFound");
+  });
 });

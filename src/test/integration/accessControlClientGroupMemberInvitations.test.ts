@@ -219,6 +219,117 @@ describe("AccessControlClient Group Member Invitations", () => {
     }
   });
 
+  it("should resend a group member invitation and return 404 errors for non-existent resources", async () => {
+    const nonExistentId = "22acf21e-0575-4faf-849b-bcd538718269";
+    const createGroupResponse = await accessControlClient.groups.createITwinGroup(
+      accessToken,
+      TestConfig.accountId,
+      {
+        name: `Temp Group for Resend Test ${new Date().toISOString()}`,
+        description: "Temporary group for resend testing",
+      }
+    );
+    expect(createGroupResponse.status).toBe(201);
+    const groupId = createGroupResponse.data!.group.id;
+
+    try {
+      // --- CREATE A GROUP MEMBER INVITATION ---
+      const updateGroupResponse = await accessControlClient.groups.updateITwinGroup(
+        accessToken,
+        TestConfig.accountId,
+        groupId,
+        { members: [`access-control-client-${randomIntFromInterval(0, 10000)}@example.com`] }
+      );
+      expect(updateGroupResponse.status).toBe(200);
+
+      const getInvitationsResponse =
+        await accessControlClient.groupMemberInvitations.queryITwinGroupMemberInvitations(
+          accessToken,
+          TestConfig.accountId,
+          groupId
+        );
+      expect(getInvitationsResponse.status).toBe(200);
+      expect(getInvitationsResponse.data!.invitations.length).toBe(1);
+      const invitation = getInvitationsResponse.data!.invitations[0];
+
+      // --- RESEND THE GROUP MEMBER INVITATION ---
+      const resendResponse =
+        await accessControlClient.groupMemberInvitations.resendITwinGroupMemberInvitation(
+          accessToken,
+          TestConfig.accountId,
+          groupId,
+          invitation.id
+        );
+
+      // A newly created invitation may still be within the resend cooldown.
+      expect([200, 429]).toContain(resendResponse.status);
+      if (resendResponse.status === 200) {
+        expect(resendResponse.data).toBeDefined();
+        expect(resendResponse.data!.invitation.id).toBe(invitation.id);
+        expect(resendResponse.data!.invitation.email).toBe(invitation.email);
+        expect(resendResponse.data!.invitation.status).toBe("Pending");
+      } else {
+        expect(resendResponse.data).toBeUndefined();
+        expect(resendResponse.error!.code).toBe("InvitationResendNotAllowed");
+      }
+
+      // --- TEST 404 FOR NON-EXISTENT INVITATION ---
+      const notFoundInvitationResponse =
+        await accessControlClient.groupMemberInvitations.resendITwinGroupMemberInvitation(
+          accessToken,
+          TestConfig.accountId,
+          groupId,
+          nonExistentId
+        );
+      expect(notFoundInvitationResponse.status).toBe(404);
+      expect(notFoundInvitationResponse.data).toBeUndefined();
+      expect(notFoundInvitationResponse.error!.code).toBe("InvitationNotFound");
+
+      // --- TEST 404 FOR NON-EXISTENT GROUP ---
+      const notFoundGroupResponse =
+        await accessControlClient.groupMemberInvitations.resendITwinGroupMemberInvitation(
+          accessToken,
+          TestConfig.accountId,
+          nonExistentId,
+          invitation.id
+        );
+      expect(notFoundGroupResponse.status).toBe(404);
+      expect(notFoundGroupResponse.data).toBeUndefined();
+      expect(notFoundGroupResponse.error!.code).toBe("GroupNotFound");
+    } finally {
+      // Cleanup - delete any pending invitations, then the temporary group
+      try {
+        const pendingInvitationsResponse =
+          await accessControlClient.groupMemberInvitations.queryITwinGroupMemberInvitations(
+            accessToken,
+            TestConfig.accountId,
+            groupId
+          );
+        for (const pendingInvitation of pendingInvitationsResponse.data?.invitations ?? []) {
+          await accessControlClient.groupMemberInvitations.deleteITwinGroupMemberInvitation(
+            accessToken,
+            TestConfig.accountId,
+            groupId,
+            pendingInvitation.id
+          );
+        }
+        await accessControlClient.groups.updateITwinGroup(
+          accessToken,
+          TestConfig.accountId,
+          groupId,
+          { members: [] }
+        );
+      } finally {
+        const deleteGroupResponse = await accessControlClient.groups.deleteITwinGroup(
+          accessToken,
+          TestConfig.accountId,
+          groupId
+        );
+        expect(deleteGroupResponse.status).toBe(204);
+      }
+    }
+  });
+
   it("should return 404 errors for invalid request formats", async () => {
     // Create a temporary group for this test
     const tempGroupName = `Temp Group for 422 Test ${new Date().toISOString()}`;
